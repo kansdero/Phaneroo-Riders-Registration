@@ -1,0 +1,813 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Church Rider Registry</title>
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@400;600;700&family=Lato:wght@300;400;700&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+:root {
+  --gold: #C9A84C;
+  --gold-light: #E8C97A;
+  --gold-dark: #8B6914;
+  --crimson: #8B1A1A;
+  --crimson-light: #B22222;
+  --cream: #FAF5E9;
+  --dark: #1C1008;
+  --brown: #3D2B1F;
+  --brown-light: #5C4033;
+  --green: #2E7D32;
+  --green-light: #43A047;
+  --shadow: rgba(28,16,8,0.4);
+}
+*{box-sizing:border-box;margin:0;padding:0;}
+html,body{min-height:100vh;font-family:'Lato',sans-serif;background:var(--dark);color:var(--cream);}
+body{background-image:radial-gradient(ellipse at 15% 10%,rgba(139,26,26,0.2) 0%,transparent 55%),radial-gradient(ellipse at 85% 90%,rgba(201,168,76,0.1) 0%,transparent 55%);}
+
+/* ── SCREENS ── */
+.screen{display:none;min-height:100vh;}
+.screen.active{display:flex;flex-direction:column;}
+
+/* ── AUTH SCREENS ── */
+.auth-wrap{flex:1;display:flex;align-items:center;justify-content:center;padding:24px;}
+.auth-card{background:rgba(61,43,31,0.7);border:1px solid rgba(201,168,76,0.3);border-radius:20px;padding:40px 36px;width:100%;max-width:420px;backdrop-filter:blur(10px);}
+.auth-logo{text-align:center;margin-bottom:28px;}
+.auth-logo .cross{font-size:2.8rem;color:var(--gold);text-shadow:0 0 30px rgba(201,168,76,0.4);display:block;margin-bottom:8px;}
+.auth-logo h1{font-family:'Cinzel',serif;font-size:1.5rem;color:var(--gold);letter-spacing:3px;}
+.auth-logo p{font-size:0.75rem;color:rgba(250,245,233,0.4);letter-spacing:2px;text-transform:uppercase;margin-top:4px;}
+.auth-tabs{display:flex;gap:0;margin-bottom:28px;border:1px solid rgba(201,168,76,0.2);border-radius:10px;overflow:hidden;}
+.auth-tab{flex:1;padding:10px;text-align:center;cursor:pointer;font-size:0.75rem;letter-spacing:1.5px;text-transform:uppercase;color:rgba(250,245,233,0.4);transition:all 0.2s;font-family:'Cinzel',serif;}
+.auth-tab.active{background:rgba(201,168,76,0.15);color:var(--gold);}
+.field{margin-bottom:16px;}
+.field label{display:block;font-size:0.7rem;letter-spacing:1.5px;text-transform:uppercase;color:rgba(250,245,233,0.5);margin-bottom:6px;}
+.field input,.field select{width:100%;background:rgba(28,16,8,0.5);border:1px solid rgba(201,168,76,0.2);border-radius:8px;padding:11px 14px;color:var(--cream);font-family:'Lato',sans-serif;font-size:0.9rem;outline:none;transition:border-color 0.2s;}
+.field input:focus,.field select:focus{border-color:var(--gold);box-shadow:0 0 0 3px rgba(201,168,76,0.1);}
+.field input::placeholder{color:rgba(250,245,233,0.2);}
+.field select option{background:var(--brown);}
+.pin-row{display:flex;gap:10px;justify-content:center;margin:8px 0;}
+.pin-input{width:52px;height:56px;text-align:center;font-size:1.4rem;font-family:'Cinzel',serif;letter-spacing:0;background:rgba(28,16,8,0.5);border:1px solid rgba(201,168,76,0.2);border-radius:10px;color:var(--gold);outline:none;transition:border-color 0.2s;}
+.pin-input:focus{border-color:var(--gold);box-shadow:0 0 0 3px rgba(201,168,76,0.1);}
+.btn-primary{width:100%;padding:13px;border:none;border-radius:10px;background:linear-gradient(135deg,var(--gold-dark),var(--gold));color:var(--dark);font-family:'Cinzel',serif;font-size:0.85rem;letter-spacing:2px;text-transform:uppercase;font-weight:700;cursor:pointer;transition:all 0.2s;margin-top:8px;}
+.btn-primary:hover{transform:translateY(-1px);box-shadow:0 6px 20px rgba(201,168,76,0.3);}
+.btn-primary:disabled{opacity:0.5;cursor:not-allowed;transform:none;}
+.auth-note{text-align:center;margin-top:16px;font-size:0.75rem;color:rgba(250,245,233,0.35);line-height:1.6;}
+.err-msg{background:rgba(139,26,26,0.2);border:1px solid rgba(139,26,26,0.4);border-radius:8px;padding:10px 14px;font-size:0.8rem;color:#E57373;margin-bottom:14px;display:none;}
+.ok-msg{background:rgba(46,125,50,0.2);border:1px solid rgba(46,125,50,0.4);border-radius:8px;padding:10px 14px;font-size:0.8rem;color:#81C784;margin-bottom:14px;display:none;}
+
+/* ── PENDING SCREEN ── */
+.pending-wrap{flex:1;display:flex;align-items:center;justify-content:center;padding:24px;}
+.pending-card{background:rgba(61,43,31,0.7);border:1px solid rgba(201,168,76,0.3);border-radius:20px;padding:48px 36px;max-width:420px;width:100%;text-align:center;}
+.pending-card .cross{font-size:3rem;color:var(--gold);display:block;margin-bottom:16px;}
+.pending-card h2{font-family:'Cinzel',serif;color:var(--gold);font-size:1.2rem;letter-spacing:2px;margin-bottom:12px;}
+.pending-card p{color:rgba(250,245,233,0.5);line-height:1.7;font-size:0.88rem;}
+.btn-link{background:none;border:none;color:rgba(250,245,233,0.4);font-size:0.78rem;cursor:pointer;margin-top:20px;text-decoration:underline;}
+
+/* ── MAIN APP ── */
+header{background:rgba(28,16,8,0.8);border-bottom:1px solid rgba(201,168,76,0.2);padding:14px 20px;display:flex;align-items:center;justify-content:space-between;backdrop-filter:blur(10px);position:sticky;top:0;z-index:100;}
+.hdr-left{display:flex;align-items:center;gap:12px;}
+.hdr-logo{font-family:'Cinzel',serif;font-size:1.1rem;color:var(--gold);letter-spacing:2px;}
+.hdr-logo span{font-size:1.3rem;margin-right:6px;}
+.role-badge{background:rgba(201,168,76,0.12);border:1px solid rgba(201,168,76,0.25);border-radius:20px;padding:3px 12px;font-size:0.68rem;color:var(--gold-light);letter-spacing:1.5px;text-transform:uppercase;}
+.hdr-right{display:flex;align-items:center;gap:10px;}
+.user-chip{font-size:0.78rem;color:rgba(250,245,233,0.5);}
+.btn-logout{background:rgba(139,26,26,0.2);border:1px solid rgba(139,26,26,0.3);border-radius:8px;padding:6px 14px;color:#E57373;font-size:0.75rem;cursor:pointer;transition:all 0.2s;}
+.btn-logout:hover{background:rgba(139,26,26,0.4);}
+
+/* ── NAV TABS ── */
+.nav-tabs{display:flex;gap:0;background:rgba(28,16,8,0.5);border-bottom:1px solid rgba(201,168,76,0.15);overflow-x:auto;scrollbar-width:none;}
+.nav-tabs::-webkit-scrollbar{display:none;}
+.nav-tab{padding:12px 22px;white-space:nowrap;font-family:'Cinzel',serif;font-size:0.72rem;letter-spacing:1.5px;text-transform:uppercase;color:rgba(250,245,233,0.4);cursor:pointer;border-bottom:2px solid transparent;transition:all 0.2s;}
+.nav-tab.active{color:var(--gold);border-bottom-color:var(--gold);}
+.nav-tab:hover:not(.active){color:rgba(250,245,233,0.7);}
+
+/* ── CONTENT ── */
+.content{flex:1;padding:24px 20px;max-width:1200px;margin:0 auto;width:100%;}
+
+/* STATS */
+.stats-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:14px;margin-bottom:28px;}
+.stat-card{background:rgba(61,43,31,0.5);border:1px solid rgba(201,168,76,0.2);border-radius:14px;padding:18px 16px;text-align:center;}
+.stat-num{font-family:'Cinzel',serif;font-size:2rem;color:var(--gold);line-height:1;}
+.stat-num.green{color:#81C784;}
+.stat-num.red{color:#E57373;}
+.stat-label{font-size:0.68rem;color:rgba(250,245,233,0.4);letter-spacing:1.5px;text-transform:uppercase;margin-top:6px;}
+
+/* FORM PANEL */
+.panel{background:rgba(61,43,31,0.45);border:1px solid rgba(201,168,76,0.2);border-radius:16px;padding:24px;margin-bottom:24px;position:relative;overflow:hidden;}
+.panel::after{content:'✝';position:absolute;right:16px;top:12px;font-size:4.5rem;color:rgba(201,168,76,0.04);pointer-events:none;}
+.panel-title{font-family:'Cinzel',serif;font-size:0.85rem;color:var(--gold);letter-spacing:2px;text-transform:uppercase;margin-bottom:20px;}
+.form-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:14px;margin-bottom:18px;}
+.form-grid .full{grid-column:1/-1;}
+.form-grid .field{margin-bottom:0;}
+.form-actions{display:flex;gap:10px;flex-wrap:wrap;align-items:center;}
+.btn{display:inline-flex;align-items:center;gap:7px;padding:10px 22px;border-radius:8px;border:none;cursor:pointer;font-family:'Cinzel',serif;font-size:0.75rem;letter-spacing:1.5px;text-transform:uppercase;transition:all 0.2s;white-space:nowrap;}
+.btn-green{background:linear-gradient(135deg,var(--green),var(--green-light));color:#fff;box-shadow:0 3px 12px rgba(46,125,50,0.3);}
+.btn-green:hover{transform:translateY(-1px);box-shadow:0 5px 18px rgba(46,125,50,0.4);}
+.btn-gold{background:linear-gradient(135deg,var(--gold-dark),var(--gold));color:var(--dark);font-weight:700;}
+.btn-gold:hover{transform:translateY(-1px);box-shadow:0 5px 18px rgba(201,168,76,0.3);}
+.btn-ghost{background:rgba(201,168,76,0.08);color:var(--gold);border:1px solid rgba(201,168,76,0.25);}
+.btn-ghost:hover{background:rgba(201,168,76,0.18);}
+.btn-red{background:rgba(139,26,26,0.15);color:#E57373;border:1px solid rgba(139,26,26,0.3);}
+.btn-red:hover{background:rgba(139,26,26,0.3);}
+.ml-auto{margin-left:auto;}
+
+/* SEARCH ROW */
+.search-row{display:flex;gap:12px;margin-bottom:16px;flex-wrap:wrap;align-items:center;}
+.search-row input{flex:1;min-width:200px;background:rgba(28,16,8,0.5);border:1px solid rgba(201,168,76,0.2);border-radius:8px;padding:10px 14px;color:var(--cream);font-family:'Lato',sans-serif;font-size:0.88rem;outline:none;}
+.search-row input:focus{border-color:var(--gold);}
+.filter-tabs{display:flex;gap:6px;flex-wrap:wrap;}
+.ftab{padding:7px 14px;border-radius:20px;border:1px solid rgba(201,168,76,0.2);background:transparent;color:rgba(250,245,233,0.4);font-size:0.7rem;cursor:pointer;letter-spacing:1px;text-transform:uppercase;transition:all 0.2s;}
+.ftab.active{background:rgba(201,168,76,0.15);border-color:var(--gold);color:var(--gold);}
+
+/* TABLE */
+.tbl-wrap{overflow-x:auto;border-radius:12px;border:1px solid rgba(201,168,76,0.15);}
+table{width:100%;border-collapse:collapse;font-size:0.82rem;}
+thead tr{background:rgba(28,16,8,0.5);border-bottom:1px solid rgba(201,168,76,0.2);}
+th{padding:11px 14px;text-align:left;font-family:'Cinzel',serif;font-size:0.65rem;letter-spacing:1.5px;color:var(--gold);text-transform:uppercase;white-space:nowrap;}
+td{padding:10px 14px;border-bottom:1px solid rgba(201,168,76,0.06);color:rgba(250,245,233,0.8);white-space:nowrap;}
+tbody tr:hover{background:rgba(201,168,76,0.04);}
+tbody tr:last-child td{border-bottom:none;}
+.badge{display:inline-block;padding:3px 10px;border-radius:20px;font-size:0.65rem;font-weight:700;letter-spacing:1px;text-transform:uppercase;}
+.badge-in{background:rgba(76,175,80,0.15);color:#81C784;border:1px solid rgba(76,175,80,0.3);}
+.badge-out{background:rgba(201,168,76,0.1);color:var(--gold-light);border:1px solid rgba(201,168,76,0.2);}
+.badge-pending{background:rgba(255,167,38,0.1);color:#FFB74D;border:1px solid rgba(255,167,38,0.25);}
+.badge-admin{background:rgba(139,26,26,0.2);color:#EF9A9A;border:1px solid rgba(139,26,26,0.3);}
+.badge-sup{background:rgba(21,101,192,0.2);color:#90CAF9;border:1px solid rgba(21,101,192,0.3);}
+.badge-gate{background:rgba(46,125,50,0.2);color:#A5D6A7;border:1px solid rgba(46,125,50,0.3);}
+.act-btns{display:flex;gap:6px;}
+.btn-sm{padding:5px 11px;border-radius:6px;border:none;cursor:pointer;font-size:0.7rem;font-weight:700;transition:all 0.15s;white-space:nowrap;}
+.btn-sm-out{background:rgba(201,168,76,0.12);color:var(--gold);border:1px solid rgba(201,168,76,0.25);}
+.btn-sm-out:hover{background:rgba(201,168,76,0.25);}
+.btn-sm-del{background:rgba(139,26,26,0.12);color:#E57373;border:1px solid rgba(139,26,26,0.25);}
+.btn-sm-del:hover{background:rgba(139,26,26,0.28);}
+.btn-sm-approve{background:rgba(46,125,50,0.15);color:#81C784;border:1px solid rgba(46,125,50,0.3);}
+.btn-sm-approve:hover{background:rgba(46,125,50,0.3);}
+.btn-sm-reject{background:rgba(139,26,26,0.12);color:#EF9A9A;border:1px solid rgba(139,26,26,0.25);}
+.btn-sm-reject:hover{background:rgba(139,26,26,0.28);}
+.empty-state{text-align:center;padding:48px 20px;color:rgba(250,245,233,0.2);}
+.empty-state .ecross{font-size:2.5rem;display:block;margin-bottom:10px;}
+.empty-state p{font-family:'Cinzel',serif;letter-spacing:2px;font-size:0.8rem;}
+
+/* TOAST */
+.toast{position:fixed;bottom:24px;right:24px;background:var(--brown);border:1px solid var(--gold);border-radius:10px;padding:12px 20px;color:var(--gold-light);font-size:0.83rem;box-shadow:0 8px 30px rgba(0,0,0,0.5);transform:translateY(80px);opacity:0;transition:all 0.3s;z-index:9999;max-width:300px;}
+.toast.show{transform:translateY(0);opacity:1;}
+.loading{display:inline-block;width:16px;height:16px;border:2px solid rgba(201,168,76,0.3);border-top-color:var(--gold);border-radius:50%;animation:spin 0.7s linear infinite;}
+@keyframes spin{to{transform:rotate(360deg);}}
+.page-loading{display:flex;align-items:center;justify-content:center;min-height:100vh;flex-direction:column;gap:16px;}
+.page-loading .cross{font-size:3rem;color:var(--gold);animation:pulse 1.5s ease-in-out infinite;}
+@keyframes pulse{0%,100%{opacity:1;}50%{opacity:0.3;}}
+.page-loading p{font-family:'Cinzel',serif;color:rgba(250,245,233,0.4);letter-spacing:3px;font-size:0.8rem;}
+
+@media(max-width:600px){
+  .auth-card{padding:28px 20px;}
+  .content{padding:16px 12px;}
+  .hdr-logo{font-size:0.9rem;}
+  .user-chip{display:none;}
+}
+</style>
+</head>
+<body>
+
+<!-- LOADING -->
+<div id="screenLoading" class="page-loading">
+  <span class="cross">✝</span>
+  <p>Loading...</p>
+</div>
+
+<!-- AUTH SCREEN -->
+<div id="screenAuth" class="screen">
+  <div class="auth-wrap">
+    <div class="auth-card">
+      <div class="auth-logo">
+        <span class="cross">✝</span>
+        <h1>Rider Registry</h1>
+        <p>Security & Parking Ministry</p>
+      </div>
+      <div class="auth-tabs">
+        <div class="auth-tab active" onclick="switchAuthTab('login')">Sign In</div>
+        <div class="auth-tab" onclick="switchAuthTab('register')">Register</div>
+      </div>
+
+      <!-- LOGIN FORM -->
+      <div id="loginForm">
+        <div id="loginErr" class="err-msg"></div>
+        <div class="field">
+          <label>Code Name (Username)</label>
+          <input type="text" id="loginUsername" placeholder="Your code name" autocomplete="username">
+        </div>
+        <div class="field">
+          <label>PIN</label>
+          <div class="pin-row">
+            <input class="pin-input" type="password" maxlength="1" id="p1" inputmode="numeric" pattern="[0-9]">
+            <input class="pin-input" type="password" maxlength="1" id="p2" inputmode="numeric" pattern="[0-9]">
+            <input class="pin-input" type="password" maxlength="1" id="p3" inputmode="numeric" pattern="[0-9]">
+            <input class="pin-input" type="password" maxlength="1" id="p4" inputmode="numeric" pattern="[0-9]">
+          </div>
+        </div>
+        <button class="btn-primary" onclick="doLogin()">✝ Sign In</button>
+        <p class="auth-note">First time? Use the Register tab to create your account.</p>
+      </div>
+
+      <!-- REGISTER FORM -->
+      <div id="registerForm" style="display:none">
+        <div id="regErr" class="err-msg"></div>
+        <div id="regOk" class="ok-msg"></div>
+        <div class="field">
+          <label>Code Name (Username) *</label>
+          <input type="text" id="regUsername" placeholder="Choose a unique code name">
+        </div>
+        <div class="field">
+          <label>Full Name *</label>
+          <input type="text" id="regFullname" placeholder="Your full name">
+        </div>
+        <div class="field">
+          <label>Email *</label>
+          <input type="email" id="regEmail" placeholder="your@email.com">
+        </div>
+        <div class="field">
+          <label>Phone / Contact *</label>
+          <input type="tel" id="regPhone" placeholder="e.g. 0772 123456">
+        </div>
+        <div class="field">
+          <label>Choose PIN (4 digits) *</label>
+          <div class="pin-row">
+            <input class="pin-input" type="password" maxlength="1" id="rp1" inputmode="numeric" pattern="[0-9]">
+            <input class="pin-input" type="password" maxlength="1" id="rp2" inputmode="numeric" pattern="[0-9]">
+            <input class="pin-input" type="password" maxlength="1" id="rp3" inputmode="numeric" pattern="[0-9]">
+            <input class="pin-input" type="password" maxlength="1" id="rp4" inputmode="numeric" pattern="[0-9]">
+          </div>
+        </div>
+        <button class="btn-primary" onclick="doRegister()">✝ Submit Registration</button>
+        <p class="auth-note">Your account needs Admin approval before you can sign in.</p>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- PENDING APPROVAL SCREEN -->
+<div id="screenPending" class="screen">
+  <div class="pending-wrap">
+    <div class="pending-card">
+      <span class="cross">✝</span>
+      <h2>Awaiting Approval</h2>
+      <p>Your registration has been submitted and is pending approval by an Administrator. You will be able to sign in once your account is approved.</p>
+      <p style="margin-top:12px;color:rgba(250,245,233,0.35);font-size:0.78rem;">Please check back later or contact your ministry admin.</p>
+      <br>
+      <button class="btn-link" onclick="doLogout()">← Back to Sign In</button>
+    </div>
+  </div>
+</div>
+
+<!-- MAIN APP SCREEN -->
+<div id="screenApp" class="screen">
+  <header>
+    <div class="hdr-left">
+      <div class="hdr-logo"><span>✝</span> Rider Registry</div>
+      <span class="role-badge" id="hdrRole"></span>
+    </div>
+    <div class="hdr-right">
+      <span class="user-chip" id="hdrUser"></span>
+      <button class="btn-logout" onclick="doLogout()">Sign Out</button>
+    </div>
+  </header>
+
+  <div class="nav-tabs" id="navTabs">
+    <div class="nav-tab active" onclick="switchTab('checkin')">✝ Check In / Out</div>
+    <div class="nav-tab" onclick="switchTab('log')" id="tabLog">Riders Log</div>
+    <div class="nav-tab" onclick="switchTab('users')" id="tabUsers" style="display:none">Users</div>
+    <div class="nav-tab" onclick="switchTab('pending')" id="tabPending" style="display:none">Pending Users <span id="pendingBadge"></span></div>
+  </div>
+
+  <div class="content">
+
+    <!-- CHECK IN TAB -->
+    <div id="tabCheckin">
+      <div class="stats-grid" id="statsGrid"></div>
+      <div class="panel">
+        <div class="panel-title">Register New Rider</div>
+        <div id="ciErr" class="err-msg"></div>
+        <div class="form-grid">
+          <div class="field"><label>Full Name *</label><input type="text" id="ci_name" placeholder="Rider's full name"></div>
+          <div class="field"><label>Number Plate *</label><input type="text" id="ci_plate" placeholder="e.g. UAX 123B" style="text-transform:uppercase"></div>
+          <div class="field"><label>Phone Number</label><input type="tel" id="ci_phone" placeholder="e.g. 0772 123456"></div>
+          <div class="field"><label>Location / Area</label><input type="text" id="ci_location" placeholder="e.g. Ntinda, Kampala"></div>
+          <div class="field"><label>Gender</label>
+            <select id="ci_gender"><option value="">— Select —</option><option>Male</option><option>Female</option></select>
+          </div>
+          <div class="field full"><label>Notes / Comments</label>
+            <input type="text" id="ci_notes" placeholder="Any additional details...">
+          </div>
+        </div>
+        <div class="form-actions">
+          <button class="btn btn-green" onclick="doCheckIn()">✝ Check In Rider</button>
+          <button class="btn btn-ghost" onclick="clearCI()">✕ Clear</button>
+        </div>
+      </div>
+
+      <!-- QUICK CHECKOUT -->
+      <div class="panel">
+        <div class="panel-title">Currently Inside — Quick Check Out</div>
+        <div class="search-row">
+          <input type="text" id="qcoSearch" placeholder="Search by name or plate..." oninput="renderQCO()">
+        </div>
+        <div class="tbl-wrap">
+          <table>
+            <thead><tr><th>Name</th><th>Plate</th><th>Location</th><th>Check-In</th><th>Action</th></tr></thead>
+            <tbody id="qcoBody"></tbody>
+          </table>
+          <div id="qcoEmpty" class="empty-state" style="display:none"><span class="ecross">✝</span><p>No riders currently inside</p></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- LOG TAB -->
+    <div id="tabLogContent" style="display:none">
+      <div class="panel">
+        <div class="panel-title">Full Riders Log</div>
+        <div class="search-row">
+          <input type="text" id="logSearch" placeholder="Search name, plate, location..." oninput="renderLog()">
+          <div class="filter-tabs">
+            <button class="ftab active" onclick="setLogFilter('all',this)">All</button>
+            <button class="ftab" onclick="setLogFilter('in',this)">Inside</button>
+            <button class="ftab" onclick="setLogFilter('out',this)">Checked Out</button>
+          </div>
+          <button class="btn btn-gold ml-auto" onclick="exportCSV()">↓ Export CSV</button>
+        </div>
+        <div class="tbl-wrap">
+          <table>
+            <thead><tr><th>#</th><th>Name</th><th>Plate</th><th>Phone</th><th>Location</th><th>Gender</th><th>Check-In</th><th>Check-Out</th><th>Status</th><th>Logged By</th><th>Notes</th><th id="actHead">Actions</th></tr></thead>
+            <tbody id="logBody"></tbody>
+          </table>
+          <div id="logEmpty" class="empty-state" style="display:none"><span class="ecross">✝</span><p>No riders found</p></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- USERS TAB -->
+    <div id="tabUsersContent" style="display:none">
+      <div class="panel">
+        <div class="panel-title">All Users</div>
+        <div class="tbl-wrap">
+          <table>
+            <thead><tr><th>Code Name</th><th>Full Name</th><th>Email</th><th>Phone</th><th>Role</th><th>Status</th><th>Joined</th><th>Actions</th></tr></thead>
+            <tbody id="usersBody"></tbody>
+          </table>
+          <div id="usersEmpty" class="empty-state" style="display:none"><span class="ecross">✝</span><p>No users found</p></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- PENDING USERS TAB -->
+    <div id="tabPendingContent" style="display:none">
+      <div class="panel">
+        <div class="panel-title">Pending Registrations</div>
+        <div class="tbl-wrap">
+          <table>
+            <thead><tr><th>Code Name</th><th>Full Name</th><th>Email</th><th>Phone</th><th>Registered</th><th>Actions</th></tr></thead>
+            <tbody id="pendingBody"></tbody>
+          </table>
+          <div id="pendingEmpty" class="empty-state" style="display:none"><span class="ecross">✝</span><p>No pending registrations</p></div>
+        </div>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+const SUPABASE_URL = 'https://iuchdfkmsqjsdzowambv.supabase.co';
+const SUPABASE_ANON = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Iml1Y2hkZmttc3Fqc2R6b3dhbWJ2Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzQ4MDYwMjYsImV4cCI6MjA5MDM4MjAyNn0.dxXY7vZLkzs3-n13mht6bUF1vlO-j-vjFAsJvjo_iFA';
+const sb = supabase.createClient(SUPABASE_URL, SUPABASE_ANON);
+
+let currentUser = null;
+let riders = [];
+let allUsers = [];
+let logFilter = 'all';
+let serviceDate = new Date().toISOString().slice(0,10);
+
+// ── INIT ──
+async function init() {
+  setupPinInputs('p1','p2','p3','p4');
+  setupPinInputs('rp1','rp2','rp3','rp4');
+  const saved = localStorage.getItem('crrUser');
+  if (saved) {
+    try {
+      const u = JSON.parse(saved);
+      const { data } = await sb.from('crr_users').select('*').eq('id', u.id).single();
+      if (data && data.status === 'active') {
+        currentUser = data;
+        showApp();
+        return;
+      } else if (data && data.status === 'pending') {
+        showScreen('screenPending');
+        return;
+      }
+    } catch(e){}
+    localStorage.removeItem('crrUser');
+  }
+  showScreen('screenAuth');
+}
+
+function showScreen(id) {
+  document.getElementById('screenLoading').style.display = 'none';
+  ['screenAuth','screenPending','screenApp'].forEach(s => {
+    document.getElementById(s).classList.remove('active');
+  });
+  document.getElementById(id).classList.add('active');
+}
+
+// ── AUTH TABS ──
+function switchAuthTab(tab) {
+  document.querySelectorAll('.auth-tab').forEach((t,i) => t.classList.toggle('active', (i===0&&tab==='login')||(i===1&&tab==='register')));
+  document.getElementById('loginForm').style.display = tab==='login'?'block':'none';
+  document.getElementById('registerForm').style.display = tab==='register'?'block':'none';
+}
+
+// ── PIN INPUTS ──
+function setupPinInputs(...ids) {
+  ids.forEach((id, i) => {
+    const el = document.getElementById(id);
+    if (!el) return;
+    el.addEventListener('input', e => {
+      el.value = el.value.replace(/\D/g,'');
+      if (el.value && i < ids.length-1) document.getElementById(ids[i+1]).focus();
+    });
+    el.addEventListener('keydown', e => {
+      if (e.key==='Backspace' && !el.value && i>0) document.getElementById(ids[i-1]).focus();
+    });
+  });
+}
+
+function getPin(...ids) {
+  return ids.map(id => document.getElementById(id).value).join('');
+}
+
+function clearPins(...ids) {
+  ids.forEach(id => { document.getElementById(id).value = ''; });
+}
+
+// ── LOGIN ──
+async function doLogin() {
+  const username = document.getElementById('loginUsername').value.trim().toLowerCase();
+  const pin = getPin('p1','p2','p3','p4');
+  const errEl = document.getElementById('loginErr');
+  errEl.style.display = 'none';
+  if (!username || pin.length < 4) { showErr(errEl,'Please enter your code name and 4-digit PIN.'); return; }
+  const { data, error } = await sb.from('crr_users').select('*').eq('username', username).single();
+  if (error || !data) { showErr(errEl,'Code name not found. Please check and try again.'); return; }
+  if (data.status === 'pending') { currentUser = data; localStorage.setItem('crrUser', JSON.stringify(data)); showScreen('screenPending'); return; }
+  if (data.status === 'rejected') { showErr(errEl,'Your registration was not approved. Please contact admin.'); return; }
+  if (data.pin !== pin) { showErr(errEl,'Incorrect PIN. Please try again.'); clearPins('p1','p2','p3','p4'); return; }
+  currentUser = data;
+  localStorage.setItem('crrUser', JSON.stringify(data));
+  showApp();
+}
+
+// ── REGISTER ──
+async function doRegister() {
+  const username = document.getElementById('regUsername').value.trim().toLowerCase();
+  const fullname = document.getElementById('regFullname').value.trim();
+  const email = document.getElementById('regEmail').value.trim().toLowerCase();
+  const phone = document.getElementById('regPhone').value.trim();
+  const pin = getPin('rp1','rp2','rp3','rp4');
+  const errEl = document.getElementById('regErr');
+  const okEl = document.getElementById('regOk');
+  errEl.style.display = 'none'; okEl.style.display = 'none';
+  if (!username||!fullname||!email||!phone||pin.length<4) { showErr(errEl,'All fields are required including the 4-digit PIN.'); return; }
+  if (!/^[a-z0-9_]+$/.test(username)) { showErr(errEl,'Code name can only have letters, numbers and underscores.'); return; }
+  const { data: existing } = await sb.from('crr_users').select('id').eq('username', username).single();
+  if (existing) { showErr(errEl,'That code name is already taken. Please choose another.'); return; }
+  const isFirst = await isFirstUser();
+  const role = isFirst ? 'admin' : 'gate_operator';
+  const status = isFirst ? 'active' : 'pending';
+  const { error } = await sb.from('crr_users').insert([{ username, full_name: fullname, email, phone, pin, role, status }]);
+  if (error) { showErr(errEl,'Registration failed: ' + error.message); return; }
+  if (isFirst) {
+    showOk(okEl, '✝ Welcome, Admin! Your account is active. Please sign in.');
+  } else {
+    showOk(okEl, '✝ Registration submitted! An admin will approve your account shortly.');
+  }
+  clearPins('rp1','rp2','rp3','rp4');
+}
+
+async function isFirstUser() {
+  const { count } = await sb.from('crr_users').select('*', { count: 'exact', head: true });
+  return count === 0;
+}
+
+// ── LOGOUT ──
+function doLogout() {
+  currentUser = null;
+  localStorage.removeItem('crrUser');
+  showScreen('screenAuth');
+  switchAuthTab('login');
+}
+
+// ── SHOW APP ──
+async function showApp() {
+  showScreen('screenApp');
+  document.getElementById('hdrRole').textContent = roleLabel(currentUser.role);
+  document.getElementById('hdrUser').textContent = currentUser.full_name;
+  // Show admin-only tabs
+  if (currentUser.role === 'admin') {
+    document.getElementById('tabUsers').style.display = '';
+    document.getElementById('tabPending').style.display = '';
+  }
+  if (currentUser.role === 'admin' || currentUser.role === 'supervisor') {
+    document.getElementById('tabLog').style.display = '';
+  }
+  await loadRiders();
+  renderStats();
+  renderQCO();
+  if (currentUser.role === 'admin') {
+    loadUsers();
+    loadPendingCount();
+  }
+}
+
+function roleLabel(r) {
+  if (r==='admin') return 'Admin';
+  if (r==='supervisor') return 'Supervisor';
+  return 'Gate Operator';
+}
+
+// ── TABS ──
+function switchTab(tab) {
+  document.querySelectorAll('.nav-tab').forEach(t => t.classList.remove('active'));
+  event.currentTarget.classList.add('active');
+  document.getElementById('tabCheckin').style.display = tab==='checkin'?'block':'none';
+  document.getElementById('tabLogContent').style.display = tab==='log'?'block':'none';
+  document.getElementById('tabUsersContent').style.display = tab==='users'?'block':'none';
+  document.getElementById('tabPendingContent').style.display = tab==='pending'?'block':'none';
+  if (tab==='log') renderLog();
+  if (tab==='users') renderUsers();
+  if (tab==='pending') renderPending();
+}
+
+// ── LOAD RIDERS ──
+async function loadRiders() {
+  const { data } = await sb.from('crr_riders').select('*').order('created_at', { ascending: false });
+  riders = data || [];
+}
+
+// ── STATS ──
+function renderStats() {
+  const total = riders.length;
+  const inside = riders.filter(r=>!r.checkout_time).length;
+  const out = riders.filter(r=>!!r.checkout_time).length;
+  document.getElementById('statsGrid').innerHTML = `
+    <div class="stat-card"><div class="stat-num">${total}</div><div class="stat-label">Total Today</div></div>
+    <div class="stat-card"><div class="stat-num green">${inside}</div><div class="stat-label">Currently Inside</div></div>
+    <div class="stat-card"><div class="stat-num">${out}</div><div class="stat-label">Checked Out</div></div>
+  `;
+}
+
+// ── CHECK IN ──
+async function doCheckIn() {
+  const name = document.getElementById('ci_name').value.trim();
+  const plate = document.getElementById('ci_plate').value.trim().toUpperCase();
+  const errEl = document.getElementById('ciErr');
+  errEl.style.display = 'none';
+  if (!name||!plate) { showErr(errEl,'Name and Number Plate are required.'); return; }
+  const now = new Date();
+  const { error } = await sb.from('crr_riders').insert([{
+    full_name: name,
+    plate: plate,
+    phone: document.getElementById('ci_phone').value.trim(),
+    location: document.getElementById('ci_location').value.trim(),
+    gender: document.getElementById('ci_gender').value,
+    notes: document.getElementById('ci_notes').value.trim(),
+    checkin_time: now.toTimeString().slice(0,5),
+    checkin_date: now.toISOString().slice(0,10),
+    logged_by: currentUser.username,
+    checkout_time: null
+  }]);
+  if (error) { showErr(errEl,'Failed to save: ' + error.message); return; }
+  clearCI();
+  await loadRiders();
+  renderStats();
+  renderQCO();
+  toast('✝ ' + name + ' checked in successfully!');
+}
+
+function clearCI() {
+  ['ci_name','ci_plate','ci_phone','ci_location','ci_notes'].forEach(id=>document.getElementById(id).value='');
+  document.getElementById('ci_gender').value='';
+}
+
+// ── QUICK CHECK OUT ──
+function renderQCO() {
+  const q = (document.getElementById('qcoSearch').value||'').toLowerCase();
+  const list = riders.filter(r=>!r.checkout_time && (r.full_name.toLowerCase().includes(q)||r.plate.toLowerCase().includes(q)||(r.location||'').toLowerCase().includes(q)));
+  const tbody = document.getElementById('qcoBody');
+  const empty = document.getElementById('qcoEmpty');
+  if (!list.length) { tbody.innerHTML=''; empty.style.display='block'; return; }
+  empty.style.display='none';
+  tbody.innerHTML = list.map(r=>`
+    <tr>
+      <td style="font-weight:700">${r.full_name}</td>
+      <td style="font-family:'Cinzel',serif;color:var(--gold-light)">${r.plate}</td>
+      <td>${r.location||'—'}</td>
+      <td style="color:#81C784">${r.checkin_time}</td>
+      <td><button class="btn-sm btn-sm-out" onclick="doCheckOut('${r.id}','${r.full_name}')">Check Out</button></td>
+    </tr>`).join('');
+}
+
+async function doCheckOut(id, name) {
+  const now = new Date();
+  const { error } = await sb.from('crr_riders').update({ checkout_time: now.toTimeString().slice(0,5) }).eq('id', id);
+  if (error) { toast('Error: '+error.message); return; }
+  await loadRiders();
+  renderStats();
+  renderQCO();
+  renderLog();
+  toast('✝ ' + name + ' checked out.');
+}
+
+// ── LOG ──
+function setLogFilter(f, btn) {
+  logFilter = f;
+  document.querySelectorAll('.ftab').forEach(t=>t.classList.remove('active'));
+  btn.classList.add('active');
+  renderLog();
+}
+
+function renderLog() {
+  const q = (document.getElementById('logSearch').value||'').toLowerCase();
+  let list = riders.filter(r=>{
+    const m = r.full_name.toLowerCase().includes(q)||r.plate.toLowerCase().includes(q)||(r.location||'').toLowerCase().includes(q)||(r.phone||'').includes(q);
+    if (!m) return false;
+    if (logFilter==='in') return !r.checkout_time;
+    if (logFilter==='out') return !!r.checkout_time;
+    return true;
+  });
+  const tbody = document.getElementById('logBody');
+  const empty = document.getElementById('logEmpty');
+  const canDelete = currentUser.role==='admin';
+  if (!list.length) { tbody.innerHTML=''; empty.style.display='block'; return; }
+  empty.style.display='none';
+  tbody.innerHTML = list.map((r,i)=>`
+    <tr>
+      <td style="color:rgba(250,245,233,0.3);font-size:0.72rem">${i+1}</td>
+      <td style="font-weight:700">${r.full_name}</td>
+      <td style="font-family:'Cinzel',serif;color:var(--gold-light)">${r.plate}</td>
+      <td>${r.phone||'—'}</td>
+      <td>${r.location||'—'}</td>
+      <td>${r.gender||'—'}</td>
+      <td style="color:#81C784">${r.checkin_time}</td>
+      <td style="color:var(--gold-light)">${r.checkout_time||'—'}</td>
+      <td>${r.checkout_time?'<span class="badge badge-out">Out</span>':'<span class="badge badge-in">Inside</span>'}</td>
+      <td style="font-size:0.75rem;opacity:0.6">${r.logged_by||'—'}</td>
+      <td style="max-width:120px;white-space:normal;font-size:0.73rem;opacity:0.6">${r.notes||'—'}</td>
+      <td>
+        <div class="act-btns">
+          ${!r.checkout_time?`<button class="btn-sm btn-sm-out" onclick="doCheckOut('${r.id}','${r.full_name}')">Check Out</button>`:''}
+          ${canDelete?`<button class="btn-sm btn-sm-del" onclick="deleteRider('${r.id}')">✕</button>`:''}
+        </div>
+      </td>
+    </tr>`).join('');
+}
+
+async function deleteRider(id) {
+  if (!confirm('Remove this rider from the log?')) return;
+  await sb.from('crr_riders').delete().eq('id', id);
+  await loadRiders();
+  renderStats();
+  renderQCO();
+  renderLog();
+  toast('Rider removed.');
+}
+
+// ── EXPORT CSV ──
+function exportCSV() {
+  if (!riders.length) { toast('No data to export.'); return; }
+  const hdr = ['Name','Plate','Phone','Location','Gender','Check-In','Check-Out','Status','Date','Logged By','Notes'];
+  const rows = riders.map(r=>[r.full_name,r.plate,r.phone,r.location,r.gender,r.checkin_time,r.checkout_time||'',r.checkout_time?'Checked Out':'Inside',r.checkin_date,r.logged_by,r.notes].map(v=>`"${(v||'').replace(/"/g,'""')}"`).join(','));
+  const csv = [hdr.join(','),...rows].join('\n');
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([csv],{type:'text/csv'}));
+  a.download = 'riders_'+serviceDate+'.csv';
+  a.click();
+  toast('✝ Export ready!');
+}
+
+// ── USERS ──
+async function loadUsers() {
+  const { data } = await sb.from('crr_users').select('*').order('created_at');
+  allUsers = data||[];
+}
+
+function renderUsers() {
+  const tbody = document.getElementById('usersBody');
+  const empty = document.getElementById('usersEmpty');
+  const active = allUsers.filter(u=>u.status!=='pending'&&u.status!=='rejected');
+  if (!active.length) { tbody.innerHTML=''; empty.style.display='block'; return; }
+  empty.style.display='none';
+  tbody.innerHTML = active.map(u=>`
+    <tr>
+      <td style="font-family:'Cinzel',serif;color:var(--gold-light)">${u.username}</td>
+      <td style="font-weight:700">${u.full_name}</td>
+      <td style="font-size:0.78rem">${u.email}</td>
+      <td>${u.phone||'—'}</td>
+      <td>${roleBadge(u.role)}</td>
+      <td><span class="badge ${u.status==='active'?'badge-in':'badge-pending'}">${u.status}</span></td>
+      <td style="font-size:0.75rem;opacity:0.6">${u.created_at?u.created_at.slice(0,10):'—'}</td>
+      <td>
+        <div class="act-btns">
+          ${u.id!==currentUser.id?`
+            <select class="btn-sm" style="padding:5px;background:rgba(28,16,8,0.5);border:1px solid rgba(201,168,76,0.2);color:var(--cream);border-radius:6px;" onchange="changeRole('${u.id}',this.value)">
+              <option value="admin" ${u.role==='admin'?'selected':''}>Admin</option>
+              <option value="supervisor" ${u.role==='supervisor'?'selected':''}>Supervisor</option>
+              <option value="gate_operator" ${u.role==='gate_operator'?'selected':''}>Gate Op</option>
+            </select>
+            <button class="btn-sm btn-sm-del" onclick="deleteUser('${u.id}','${u.username}')">✕</button>
+          `:'<span style="font-size:0.72rem;opacity:0.4">You</span>'}
+        </div>
+      </td>
+    </tr>`).join('');
+}
+
+function roleBadge(r) {
+  if (r==='admin') return '<span class="badge badge-admin">Admin</span>';
+  if (r==='supervisor') return '<span class="badge badge-sup">Supervisor</span>';
+  return '<span class="badge badge-gate">Gate Op</span>';
+}
+
+async function changeRole(id, role) {
+  await sb.from('crr_users').update({ role }).eq('id', id);
+  await loadUsers();
+  toast('Role updated.');
+}
+
+async function deleteUser(id, name) {
+  if (!confirm('Remove user "' + name + '"? This cannot be undone.')) return;
+  await sb.from('crr_users').delete().eq('id', id);
+  await loadUsers();
+  renderUsers();
+  toast('User removed.');
+}
+
+// ── PENDING ──
+async function loadPendingCount() {
+  const { count } = await sb.from('crr_users').select('*',{count:'exact',head:true}).eq('status','pending');
+  const badge = document.getElementById('pendingBadge');
+  if (count>0) { badge.textContent = '('+count+')'; badge.style.color='#FFB74D'; }
+  else { badge.textContent=''; }
+}
+
+async function renderPending() {
+  await loadUsers();
+  const pending = allUsers.filter(u=>u.status==='pending');
+  const tbody = document.getElementById('pendingBody');
+  const empty = document.getElementById('pendingEmpty');
+  if (!pending.length) { tbody.innerHTML=''; empty.style.display='block'; return; }
+  empty.style.display='none';
+  tbody.innerHTML = pending.map(u=>`
+    <tr>
+      <td style="font-family:'Cinzel',serif;color:var(--gold-light)">${u.username}</td>
+      <td style="font-weight:700">${u.full_name}</td>
+      <td>${u.email}</td>
+      <td>${u.phone||'—'}</td>
+      <td style="font-size:0.75rem;opacity:0.6">${u.created_at?u.created_at.slice(0,10):'—'}</td>
+      <td>
+        <div class="act-btns">
+          <button class="btn-sm btn-sm-approve" onclick="approveUser('${u.id}','${u.full_name}')">✓ Approve</button>
+          <button class="btn-sm btn-sm-reject" onclick="rejectUser('${u.id}','${u.full_name}')">✕ Reject</button>
+        </div>
+      </td>
+    </tr>`).join('');
+}
+
+async function approveUser(id, name) {
+  await sb.from('crr_users').update({ status: 'active' }).eq('id', id);
+  await loadUsers();
+  renderPending();
+  loadPendingCount();
+  toast('✝ ' + name + ' approved!');
+}
+
+async function rejectUser(id, name) {
+  if (!confirm('Reject registration for "' + name + '"?')) return;
+  await sb.from('crr_users').update({ status: 'rejected' }).eq('id', id);
+  await loadUsers();
+  renderPending();
+  loadPendingCount();
+  toast(name + ' registration rejected.');
+}
+
+// ── HELPERS ──
+function showErr(el, msg) { el.textContent=msg; el.style.display='block'; }
+function showOk(el, msg) { el.textContent=msg; el.style.display='block'; }
+function toast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  setTimeout(()=>t.classList.remove('show'), 3200);
+}
+
+init();
+</script>
+</body>
+</html>
